@@ -1769,6 +1769,7 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 	struct string_table *tab = NULL;
 	unsigned int row;
 	int i;
+	bool header_printed = false;
 	enum {
 		C_SUBVOLID, C_GENERATION, C_FLAGS, C_PATH,
 		C_COLUMN_COUNT
@@ -1824,7 +1825,11 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 
 		err = btrfs_util_subvolume_iter_next_info(iter, &path, &subvol);
 		if (err == BTRFS_UTIL_ERROR_STOP_ITERATION) {
-			table_dump(tab);
+			if (!header_printed) {
+				table_dump_header(tab);
+				header_printed = true;
+			}
+			table_dump_range(tab, tab->hrows, row);
 			goto out;
 		} else if (err) {
 			error_btrfs_util(err);
@@ -1847,11 +1852,18 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 		table_printf(tab, C_PATH, row, "<%s", path);
 		free(path);
 		row++;
-		if (row >= tab->nrows)
-			break;
+		if (row == tab->nrows)
+		{
+			if (!header_printed) {
+				table_dump_header(tab);
+				header_printed = true;
+			}
+			table_dump_body(tab);
+			table_clear_body(tab);
+			row = tab->hrows;
+		}
 	}
 	btrfs_util_subvolume_iter_destroy(iter);
-	table_dump(tab);
 
 out:
 	table_free(tab);
