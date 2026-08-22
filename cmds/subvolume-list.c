@@ -1757,16 +1757,13 @@ DEFINE_SIMPLE_COMMAND(subvolume_list, "list");
 static const char * const cmd_subvolume_ls_usage[] = {
 	"btrfs subvolume ls [options] <path>",
 	"New interface for subvolume listing.",
-	"New interface for subvolume listing.",
 	NULL
 };
 
 static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 {
-	int fd = -1;
 	int ret = -1;
-	char *subvol;
-	DIR *dirstream = NULL;
+	char *subvol_path;
 	struct btrfs_util_subvolume_iterator *iter;
 	enum btrfs_util_error err;
 	struct string_table *tab = NULL;
@@ -1797,16 +1794,10 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 	if (check_argc_exact(argc - optind, 1))
 		goto out;
 
-	subvol = argv[optind];
-	fd = btrfs_open_dir(subvol, &dirstream, 1);
-	if (fd < 0) {
-		ret = -1;
-		error("can't access '%s'", subvol);
-		goto out;
-	}
+	subvol_path = argv[optind];
 
 	pr_verbose(LOG_DEBUG, "Create iterator\n");
-	err = btrfs_util_create_subvolume_iterator_fd(fd, 0, 0, &iter);
+	err = btrfs_util_subvolume_iter_create(subvol_path, 0, 0, &iter);
 	if (err) {
 		error_btrfs_util(err);
 		goto out;
@@ -1831,13 +1822,13 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 		char *path;
 		char str_flags[16] = { 0 };
 
-		err = btrfs_util_subvolume_iterator_next_info(iter, &path, &subvol);
+		err = btrfs_util_subvolume_iter_next_info(iter, &path, &subvol);
 		if (err == BTRFS_UTIL_ERROR_STOP_ITERATION) {
 			table_dump(tab);
 			goto out;
 		} else if (err) {
 			error_btrfs_util(err);
-			btrfs_util_destroy_subvolume_iterator(iter);
+			btrfs_util_subvolume_iter_destroy(iter);
 			goto out;
 		}
 		if (!uuid_is_null(subvol.parent_uuid))
@@ -1859,12 +1850,11 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 		if (row >= tab->nrows)
 			break;
 	}
-	btrfs_util_destroy_subvolume_iterator(iter);
+	btrfs_util_subvolume_iter_destroy(iter);
 	table_dump(tab);
 
 out:
 	table_free(tab);
-	close_file_or_dir(fd, dirstream);
 	return !!ret;
 }
 DEFINE_SIMPLE_COMMAND(subvolume_ls, "ls");
