@@ -1759,11 +1759,13 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 	struct btrfs_util_subvolume_iterator *iter;
 	enum btrfs_util_error err;
 	struct string_table *tab = NULL;
+	char tstr[256];
+	char uuidparse[BTRFS_UUID_UNPARSED_SIZE];
 	unsigned int row;
 	int i;
 	bool header_printed = false;
 	enum {
-		C_SUBVOLID, C_GENERATION, C_FLAGS, C_PATH,
+		C_SUBVOLID, C_GENERATION, C_CREATEDATE, C_UUID, C_PARENTUUID, C_RCVDUUID, C_FLAGS, C_PATH,
 		C_COLUMN_COUNT
 	};
 
@@ -1805,6 +1807,10 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 	row = tab->hrows;
 	table_printf(tab, C_SUBVOLID, 0, "<Subvolid");
 	table_printf(tab, C_GENERATION, 0, "<Generation");
+	table_printf(tab, C_CREATEDATE, 0, "<Creation time");
+	table_printf(tab, C_UUID, 0, "<UUID");
+	table_printf(tab, C_PARENTUUID, 0, "<Parent UUID");
+	table_printf(tab, C_RCVDUUID, 0, "<Received UUID");
 	table_printf(tab, C_FLAGS, 0, "<Flags");
 	table_printf(tab, C_PATH, 0, "<Path");
 	for (i = 0; i < tab->ncols; i++)
@@ -1822,6 +1828,7 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 				header_printed = true;
 			}
 			table_dump_range(tab, tab->hrows, row);
+			ret = 0;
 			goto out;
 		} else if (err) {
 			error_btrfs_util(err);
@@ -1843,6 +1850,34 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 		table_printf(tab, C_FLAGS, row, ">%s", str_flags);
 		table_printf(tab, C_PATH, row, "<%s", path);
 		free(path);
+
+		if (subvol.otime.tv_sec) {
+			struct tm tm;
+
+			localtime_r(&subvol.otime.tv_sec, &tm);
+			strftime(tstr, 256, "%Y-%m-%d %X %z", &tm);
+		} else
+			strcpy(tstr, "-");
+		table_printf(tab, C_CREATEDATE, row, ">%s", tstr);
+
+		if (uuid_is_null(subvol.uuid))
+			strcpy(uuidparse, "-");
+		else
+			uuid_unparse(subvol.uuid, uuidparse);		
+		table_printf(tab, C_UUID, row, ">%*s", BTRFS_UUID_UNPARSED_SIZE, uuidparse);
+
+		if (uuid_is_null(subvol.parent_uuid))
+			strcpy(uuidparse, "-");
+		else
+			uuid_unparse(subvol.parent_uuid, uuidparse);		
+		table_printf(tab, C_PARENTUUID, row, ">%*s", BTRFS_UUID_UNPARSED_SIZE, uuidparse);
+
+		if (uuid_is_null(subvol.received_uuid))
+			strcpy(uuidparse, "-");
+		else
+			uuid_unparse(subvol.received_uuid, uuidparse);		
+		table_printf(tab, C_RCVDUUID, row, ">%*s", BTRFS_UUID_UNPARSED_SIZE, uuidparse);
+
 		row++;
 		if (row == tab->nrows)
 		{
