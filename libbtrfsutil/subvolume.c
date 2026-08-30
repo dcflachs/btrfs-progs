@@ -1014,7 +1014,11 @@ PUBLIC enum btrfs_util_error btrfs_util_create_subvolume_iterator_fd(int fd,
 		return BTRFS_UTIL_ERROR_INVALID_ARGUMENT;
 	}
 
-	use_tree_search = top != 0 || is_root();
+	if (flags & BTRFS_UTIL_SUBVOLUME_ITERATOR_NO_TREE_SEARCH)
+		use_tree_search = false;
+	else
+		use_tree_search = top != 0 || is_root();
+
 	if (top == 0) {
 		err = btrfs_util_subvolume_is_valid_fd(fd);
 		if (err)

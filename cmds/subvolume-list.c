@@ -1793,6 +1793,12 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 
 	pr_verbose(LOG_DEBUG, "Create iterator\n");
 	err = btrfs_util_subvolume_iter_create(subvol_path, 0, 0, &iter);
+
+	if(err == BTRFS_UTIL_ERROR_NOT_SUBVOLUME)
+	{
+		err = btrfs_util_subvolume_iter_create(subvol_path, BTRFS_FS_TREE_OBJECTID, BTRFS_UTIL_SUBVOLUME_ITERATOR_NO_TREE_SEARCH, &iter);
+	}
+
 	if (err) {
 		error_btrfs_util(err);
 		goto out;

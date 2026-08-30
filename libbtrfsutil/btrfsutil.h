@@ -697,8 +697,9 @@ struct btrfs_util_subvolume_iterator;
  * behavior is pre-order, e.g., foo will be yielded before foo/bar. If this flag
  * is specified, foo/bar will be yielded before foo.
  */
-#define BTRFS_UTIL_SUBVOLUME_ITERATOR_POST_ORDER	(1U << 0)
-#define BTRFS_UTIL_SUBVOLUME_ITERATOR_MASK		((1U << 1) - 1)
+#define BTRFS_UTIL_SUBVOLUME_ITERATOR_POST_ORDER		(1U << 0)
+#define BTRFS_UTIL_SUBVOLUME_ITERATOR_NO_TREE_SEARCH	(1U << 1)
+#define BTRFS_UTIL_SUBVOLUME_ITERATOR_MASK				((1U << 2) - 1)
 
 /**
  * btrfs_util_create_subvolume_iterator() - Alias of btrfs_util_subvolume_iter_create(), do not use in new code.
