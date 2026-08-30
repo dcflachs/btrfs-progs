@@ -1893,7 +1893,9 @@ static int cmd_subvolume_ls(const struct cmd_struct *cmd, int argc, char **argv)
 	btrfs_util_subvolume_iter_destroy(iter);
 
 out:
-	table_free(tab);
+	if(tab)
+		table_free(tab);
+	
 	return !!ret;
 }
 DEFINE_SIMPLE_COMMAND(subvolume_ls, "ls");
